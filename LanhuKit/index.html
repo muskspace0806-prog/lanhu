@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><title>蓝湖开发助手</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font:
+        13px/1.6 "PingFang SC",
+        sans-serif;
+      color: #142a46;
+      margin: 0;
+      background: #f5f8fc;
+    }
+    header {
+      padding: 17px;
+      background: #102f54;
+      color: white;
+      font-weight: 600;
+      font-size: 17px;
+    }
+    header span {
+      float: right;
+      font-size: 12px;
+      color: #a7d6ff;
+      padding-top: 4px;
+    }
+    main {
+      padding: 14px;
+    }
+    section,
+    details {
+      padding: 13px;
+      background: white;
+      border: 1px solid #dae4f0;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    h2,
+    summary {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 7px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    input,
+    button,
+    select {
+      font: inherit;
+      border: 1px solid #d3dfea;
+      border-radius: 7px;
+      padding: 8px;
+      min-width: 0;
+      width: 100%;
+      background: white;
+      color: inherit;
+      margin: 3px 0;
+    }
+    button {
+      cursor: pointer;
+      color: #075bb7;
+      background: #edf5ff;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    button:hover {
+      filter: brightness(0.95);
+    }
+    button:disabled {
+      opacity: 0.52;
+      cursor: default;
+    }
+    .primary {
+      background: #1263cc;
+      color: white;
+      padding: 10px;
+    }
+    input[type="checkbox"] {
+      width: auto;
+      accent-color: #1263cc;
+      margin-right: 6px;
+    }
+    .flex {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    label {
+      display: block;
+      padding: 3px 0;
+    }
+    small,
+    aside {
+      color: #55708c;
+      font-size: 12px;
+      display: block;
+      overflow-wrap: anywhere;
+    }
+    #rows {
+      max-height: 244px;
+      overflow: auto;
+      margin: 6px 0;
+    }
+    #rows label {
+      border-bottom: 1px solid #edf1f6;
+      overflow-wrap: anywhere;
+    }
+    #rows label:has(:checked) {
+      background: #edf6ff;
+    }
+    footer {
+      position: sticky;
+      bottom: 0;
+      background: #e5effe;
+      padding: 10px 14px;
+      max-height: 230px;
+      overflow: auto;
+    }
+    p {
+      margin: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    progress {
+      width: 100%;
+      accent-color: #1263cc;
+    }
+    canvas {
+      width: 70px;
+      height: 55px;
+    }
+    dialog {
+      width: min(330px, 92vw);
+      border: 0;
+      padding: 20px;
+      border-radius: 16px;
+      color: #142a46;
+      box-shadow: 0 12px 50px #00163238;
+    }
+    dialog::backdrop {
+      background: #071e3f80;
+    }
+    #replacePath {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+      background: #edf5ff;
+      padding: 10px;
+      margin: 10px 0;
+    }
+    #seconds {
+      color: #b34314;
+      font-size: 16px;
+    }
+    footer:has(#archiveStage:not([hidden])) > :is(#batchProgress, #status) {
+      display: none;
+    }
+    #archiveStage {
+      padding: 6px 0;
+    }
+    #restart[hidden] {
+      display: none;
+    }
+  </style>
+  <header>蓝湖开发助手<span id="mode"></span></header>
+  <main>
+    <details open id="setup">
+      <summary>归档位置</summary>
+      <button id="root">选择项目的 Version 文件夹</button>
+      <button id="seed">查看原包保存位置</button>
+      <button id="inbox">可选 · 开启自动归档</button>
+      <aside>
+        只选 Version
+        就能开始。下载完成后可一次选取全部原包。若要自动解压，请授权读取下载目录里的
+        LanhuInbox。
+      </aside>
+    </details>
+    <section>
+      <h2>当前任务</h2>
+      <div class="flex">
+        <input id="version" placeholder="版本，如 v1.3.x" /><input
+          id="module"
+          placeholder="需求模块，如游戏暴走"
+        />
+      </div>
+      <aside id="dest"></aside>
+    </section>
+    <section id="product">
+      <h2>产品 · 需求截图</h2>
+      <div class="flex">
+        <canvas width="172" height="136"></canvas>
+        <div>
+          <strong>打开产品原型</strong><small>在产品页点击插件图标后检测</small>
+        </div>
+      </div>
+      <select aria-label="原型画布"></select
+      ><button hidden id="grant"></button>
+      <label
+        ><input type="checkbox" id="pack" />同时保存分块、总览和文字 ZIP</label
+      ><label><input type="checkbox" id="slow" />慢速加载</label>
+      <button id="detect">检测需求画布</button
+      ><button id="go" class="primary" disabled>保存需求截图</button>
+    </section>
+    <section id="design">
+      <h2>设计 · 选择画板</h2>
+      <aside>
+        选中蓝湖左侧版本，点击下方按钮自动展开。框选时在下方清单拖动，松开后可逐张调整。
+      </aside>
+      <button id="scan">展开并读取设计分组</button>
+      <aside role="status" id="scanStatus"></aside>
+      <button hidden id="stageLink">在新标签打开设计画布</button>
+      <select id="group" aria-label="筛选分组"></select
+      ><input id="filter" placeholder="搜索画板名称" />
+      <label
+        ><input type="checkbox" id="related" checked />按模块关键词补选同组 HTML
+        画板</label
+      >
+      <aside id="hint"></aside>
+      <div class="flex">
+        <button id="all">全选筛选结果</button><button id="none">清空选择</button
+        ><button id="refreshDesign">刷新网页与清单</button>
+      </div>
+      <div id="rows"></div>
+      <b id="count">已选 0 张</b>
+      <label><input type="checkbox" checked id="original" />完整设计图</label>
+      <label
+        ><input type="checkbox" checked id="slice" />全部切图 · iOS PNG @3x
+        不压缩</label
+      >
+      <label><input type="checkbox" checked id="html" />匹配并导出 HTML</label>
+      <button class="primary" id="start">下载并归档</button>
+      <button id="fresh">新建下载批次</button
+      ><label
+        ><input type="checkbox" id="manualSubmit" />手动提交
+        HTML（插件负责选图和接收）</label
+      ><button id="importHtml">导入 HTML ZIP</button
+      ><button id="retryHtml">重新导出 HTML</button
+      ><button id="review">确认并导出蓝湖当前勾选</button>
+      <aside>
+        补选后请核对蓝湖勾选。确认时保留手动追加项，不会改动整图或切图范围。
+      </aside>
+    </section>
+    <button id="connect">重新识别当前标签</button>
+  </main>
+  <dialog id="originalDialog" aria-labelledby="originalTitle">
+    <h2 id="originalTitle">这一张设计图暂时无法下载</h2>
+    <p id="originalProblem"></p>
+    <form method="dialog">
+      <button class="primary" value="refresh">刷新网页并重试这张</button>
+      <button value="skip">跳过这张整图，继续下载</button>
+      <button value="stop" autofocus>停止本批</button>
+    </form>
+  </dialog>
+  <dialog id="replaceDialog" aria-labelledby="replaceTitle">
+    <h2 id="replaceTitle">确认替换模块 HTML</h2>
+    <div id="replacePath"></div>
+    <p id="replaceScope"></p>
+    <p id="replaceScopeDetails"></p>
+    <p>选保留备份可将旧版存进「备份」。</p>
+    <p><b id="seconds">10</b> 秒后自动全量覆盖</p>
+    <button id="overwrite" class="primary">全量覆盖</button
+    ><button id="backup">保留旧版备份并更新</button
+    ><button id="cancelReplace" autofocus>取消</button>
+  </dialog>
+  <footer>
+    <button id="restart" hidden class="primary">停止等待并重试 HTML</button>
+    <div id="pendingBox" hidden>
+      <b id="waiting"></b>
+      <button id="archiveInbox" class="primary">从 LanhuInbox 归档</button>
+      <div class="flex">
+        <button id="reveal">显示原包</button
+        ><button id="pickFiles" class="primary">批量选文件归档</button>
+      </div>
+      <input
+        hidden
+        multiple
+        type="file"
+        id="many"
+        accept=".png,.jpg,.jpeg,.webp,.zip"
+      />
+    </div>
+    <progress id="batchProgress" value="0" max="1"></progress
+    ><label id="manual" hidden style="display: none"
+      >补录当前原包<input
+        type="file"
+        id="source"
+        accept=".zip,.png,.jpg,.jpeg,.webp"
+    /></label>
+    <div id="failureBox" hidden>
+      <details>
+        <summary id="failureCount"></summary>
+        <ul id="failureList"></ul>
+      </details>
+      <button id="retryMedia">只重试失败的整图和切图</button>
+    </div>
+    <div id="archiveStage" hidden>
+      <p>正在归档，请保持插件打开</p>
+      <progress id="archiveProgress" aria-labelledby="archiveLabel"></progress>
+      <p id="archiveLabel"></p>
+    </div>
+    <p id="status" role="status">请打开蓝湖产品或设计页面。</p>
+    <div class="flex">
+      <button id="hold" hidden>暂停</button
+      ><button id="stop" hidden>停止</button>
+    </div>
+  </footer>
+  <script src="fflate.js"></script>
+  <script src="capture.js"></script>
+  <script src="page.js"></script>
+  <script src="direct.js"></script>
+  <script src="files.js"></script>
+  <script src="app.js"></script>
+</html>

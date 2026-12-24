@@ -1,0 +1,7 @@
+{
+ "manifest_version":3,"name":"蓝湖画布截图","version":"1.1.0",
+ "description":"横向、纵向自动滚动，拼接当前需求画布并导出高清分块。",
+ "permissions":["activeTab","scripting","downloads"],
+ "optional_host_permissions":["https://*/*"],
+ "action":{"default_popup":"popup.html","default_title":"蓝湖画布截图"}
+}
