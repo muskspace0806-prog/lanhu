@@ -70,7 +70,7 @@ function load() {
     root?.name || "Version",
     $("#version").value,
     $("#module").value,
-  ].join(" / ");
+  ].filter(Boolean).join(" / ");
   renderGroups();
 }
 function renderGroups() {
@@ -291,15 +291,52 @@ async function detail(a) {
   }
   throw Error("无法打开设计详情");
 }
-async function refreshDesign() {
+function resetProjectTask() {
+  // load() can recover old selections and boards from any saved task in this project.
+  const prefix = "[" + JSON.stringify(project) + ",";
+  for (const k of Object.keys(localStorage)) {
+    if (k.startsWith(prefix)) localStorage.removeItem(k);
+  }
+  localStorage.removeItem(catalogKey());
+  localStorage.removeItem("fields");
+  for (const input of els("main input, footer input")) {
+    if (input.type === "checkbox") input.checked = false;
+    else input.value = "";
+  }
+  $("#group").selectedIndex = 0;
+  $("#rows").scrollTop = 0;
+  task = versionDir = undefined;
+  progress.value = 0;
+  $("#archiveStage").hidden = true;
+  $("#archiveProgress").value = 0;
+  $("#archiveLabel").textContent = "";
+  current = null;
+  options = [];
+  menu.replaceChildren();
+  go.disabled = true;
+  go.textContent = "保存需求截图";
+  pack.disabled = false;
+  grant.hidden = true;
+  $("#product strong").textContent = "打开产品原型";
+  $("#product small").textContent = "在产品页点击插件图标后检测";
+  const canvas = $("#product canvas");
+  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  // Rebuild the panel now, even if reloading the page later fails.
+  load();
+}
+
+async function refreshDesign({ reset = false } = {}) {
   await checkpoint();
   const currentTab = await active();
   const url = currentTab.url || "";
   if (
+    !project ||
+    !url.startsWith("https://lanhuapp.com/") ||
     params(url).get("pid") !== project ||
     !/\/project\/(stage|detailDetach)\?/.test(url)
   )
     throw Error("请在当前项目的蓝湖设计页刷新。");
+  if (reset) resetProjectTask();
   const group = $("#group").value;
   const groups = [
     ...new Set([
@@ -348,7 +385,7 @@ async function refreshDesign() {
     const oldSelection = picked();
     const byId = new Map(refreshed.boards.map((board) => [board.id, board]));
     const refreshedGroups = new Set(refreshed.refreshedGroups);
-    // Preserve other cached groups and the order of existing IDs for batch resumption.
+    // Only retry calls have previous boards and selections to merge.
     boards = boards
       .flatMap((board) => {
         if (byId.has(board.id)) {
@@ -367,7 +404,7 @@ async function refreshDesign() {
     $("#stageLink").hidden = true;
     renderGroups();
     status.textContent =
-      "网页和清单已刷新，更新 " +
+      (reset ? "已清空任务，重新读取 " : "网页和清单已刷新，更新 ") +
       refreshed.boards.length +
       " 张画板。" +
       (removed.length
@@ -1042,7 +1079,7 @@ $("#none").onclick = () => {
 $("#related").onchange = draw;
 $("#group").onchange = $("#filter").oninput = draw;
 $("#version").onchange = $("#module").onchange = load;
-bind("refreshDesign", refreshDesign);
+bind("refreshDesign", () => refreshDesign({ reset: true }));
 bind("retryMedia", () => batchRun(false, true));
 bind("start", () => batchRun(false));
 bind("retryHtml", () => batchRun("retry"));
@@ -1060,6 +1097,9 @@ chrome.tabs.onUpdated.addListener((id, c) => {
 });
 async function boot() {
   const [v, m] = JSON.parse(localStorage.fields || '["",""]');
+  // Reopening an empty saved task must not recheck the default export options.
+  if (localStorage.fields && !v && !m)
+    for (const input of els('main input[type="checkbox"]')) input.checked = false;
   $("#version").value = v;
   $("#module").value = m;
   root = await folder("root");
